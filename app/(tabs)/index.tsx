@@ -1,75 +1,54 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
-
-import { HelloWave } from '@/components/HelloWave';
-import ParallaxScrollView from '@/components/ParallaxScrollView';
-import { ThemedText } from '@/components/ThemedText';
-import { ThemedView } from '@/components/ThemedView';
+import React, { useState } from "react";
+import { ActivityIndicator, FlatList, Image, Linking, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { useYoutube } from "../../hooks/useYoutube";
 
 export default function HomeScreen() {
+  const [query, setQuery] = useState("react native"); // búsqueda inicial
+  const { videos, loading, error } = useYoutube(query);
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+    <View style={styles.container}>
+      <Text style={styles.title}>🎥 YouTube Search</Text>
+      <TextInput
+        style={styles.input}
+        placeholder="Buscar en YouTube..."
+        value={query}
+        onChangeText={setQuery}
+      />
+
+      {loading && <ActivityIndicator size="large" color="red" />}
+      {error && <Text style={{ color: "red" }}>Error: {error}</Text>}
+
+      <FlatList
+        data={videos}
+        keyExtractor={(item) => item.id.videoId}
+        renderItem={({ item }) => (
+          <TouchableOpacity
+            style={styles.card}
+            onPress={() => Linking.openURL(`https://www.youtube.com/watch?v=${item.id.videoId}`)}
+          >
+            <Image
+              source={{ uri: item.snippet.thumbnails.medium.url }}
+              style={styles.thumbnail}
+            />
+            <View style={styles.info}>
+              <Text style={styles.videoTitle}>{item.snippet.title}</Text>
+              <Text style={styles.channel}>{item.snippet.channelTitle}</Text>
+            </View>
+          </TouchableOpacity>
+        )}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
-  },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-  },
+  container: { flex: 1, backgroundColor: "#fff", padding: 10 },
+  title: { fontSize: 20, fontWeight: "bold", marginBottom: 10 },
+  input: { borderWidth: 1, borderColor: "#ccc", padding: 10, marginBottom: 10, borderRadius: 8 },
+  card: { flexDirection: "row", marginBottom: 15 },
+  thumbnail: { width: 120, height: 90, borderRadius: 8 },
+  info: { flex: 1, marginLeft: 10 },
+  videoTitle: { fontSize: 14, fontWeight: "bold" },
+  channel: { fontSize: 12, color: "#666" },
 });
